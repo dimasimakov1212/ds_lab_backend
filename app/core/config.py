@@ -8,6 +8,7 @@ class Settings(BaseSettings):
         case_sensitive=False # опционально
     )
 
+    DATABASE_URL: str
     SECRET_KEY: str
     ALGORITHM: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int
