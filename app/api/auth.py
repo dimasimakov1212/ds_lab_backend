@@ -15,8 +15,6 @@ class TokenResponse(BaseModel):
 
 @router.post("/login", response_model=TokenResponse)
 async def login(request: LoginRequest):
-    print('request.password -', request.password)
-    print('settings.ADMIN_PASSWORD -', settings.ADMIN_PASSWORD)
     if request.password != settings.ADMIN_PASSWORD:
         raise HTTPException(status_code=401, detail="Invalid password")
     
