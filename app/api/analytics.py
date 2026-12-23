@@ -74,9 +74,25 @@ async def get_stats(
     # Считаем заявки (пока заглушка, позже добавим таблицу leads)
     leads_count = 0 
 
+    stmt = select(Visit).order_by(Visit.created_at.desc()).limit(10)
+    result = await db.execute(stmt)
+    visits = result.scalars().all()
+    
+    recent_visits = [
+        {
+            "id": v.id,
+            "path": v.path,
+            "created_at": v.created_at.isoformat(),
+            "referer": v.referer,
+            "is_admin": v.is_admin
+        }
+        for v in visits
+    ]
+
     return {
         "total_visits": total_visits,
         "today_visits": today_visits,
-        "leads_count": leads_count,
-        "conversion": round((leads_count / total_visits * 100), 1) if total_visits > 0 else 0.0
+        "leads_count": 0, # Пока 0, пока не сделаем таблицу leads
+        "conversion": 0.0,
+        "recent_visits": recent_visits # <-- Добавь это, чтобы таблица на фронте ожила
     }
