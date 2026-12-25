@@ -1,7 +1,7 @@
 # app/main/py
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api import analytics, auth
+from app.api import analytics, auth, leads
 
 app = FastAPI(title="DS LAB API")
 
@@ -16,6 +16,7 @@ app.add_middleware(
 
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(analytics.router, prefix="/api/analytics", tags=["analytics"])
+app.include_router(leads.router, prefix="/api/leads", tags=["leads"])
 
 @app.get("/")
 async def root():
