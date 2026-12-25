@@ -1,11 +1,12 @@
 # app/api/analytics.py
-from datetime import timezone
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from app.core.database import get_db
 from app.models.analytics import Visit
+from app.models.leads import Lead
 from pydantic import BaseModel
 from typing import Optional
 from app.core.security import verify_token
@@ -55,15 +56,13 @@ async def track_visit(
 
 @router.get("/stats")
 async def get_stats(
-    current_admin: dict = Depends(get_current_admin), # Защита: только для админа
+    current_admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db)
 ):
-    # Считаем общие визиты (без админов)
+    # 1. Считаем визиты
     total_visits_stmt = select(func.count(Visit.id)).where(Visit.is_admin == False)
     total_visits = (await db.execute(total_visits_stmt)).scalar() or 0
 
-    # Считаем визиты за сегодня
-    from datetime import datetime, timedelta
     today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     today_visits_stmt = select(func.count(Visit.id)).where(
         Visit.is_admin == False,
@@ -71,9 +70,11 @@ async def get_stats(
     )
     today_visits = (await db.execute(today_visits_stmt)).scalar() or 0
 
-    # Считаем заявки (пока заглушка, позже добавим таблицу leads)
-    leads_count = 0 
+    # 2. Считаем РЕАЛЬНЫЕ заявки
+    leads_count_stmt = select(func.count(Lead.id))
+    leads_count = (await db.execute(leads_count_stmt)).scalar() or 0
 
+    # 3. Последние визиты
     stmt = select(Visit).order_by(Visit.created_at.desc()).limit(10)
     result = await db.execute(stmt)
     visits = result.scalars().all()
@@ -89,10 +90,13 @@ async def get_stats(
         for v in visits
     ]
 
+    # 4. Считаем конверсию
+    conversion = round((leads_count / total_visits * 100), 1) if total_visits > 0 else 0.0
+
     return {
         "total_visits": total_visits,
         "today_visits": today_visits,
-        "leads_count": 0, # Пока 0, пока не сделаем таблицу leads
-        "conversion": 0.0,
-        "recent_visits": recent_visits # <-- Добавь это, чтобы таблица на фронте ожила
+        "leads_count": leads_count,
+        "conversion": conversion,
+        "recent_visits": recent_visits
     }
